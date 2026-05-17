@@ -1,14 +1,26 @@
 using NutriTrack.Models;
 using NutriTrack.Services.Strategies;
 using System;
+using System.Collections.Generic;
 
 namespace NutriTrack.Services
 {
     public class CalorieCalculator
     {
+        private static readonly Dictionary<ActivityLevel, double> ActivityMultipliers =
+            new Dictionary<ActivityLevel, double>
+            {
+                { ActivityLevel.Sedentary, 1.200 },
+                { ActivityLevel.Light,     1.375 },
+                { ActivityLevel.Moderate,  1.550 },
+                { ActivityLevel.Heavy,     1.725 },
+                { ActivityLevel.Athlete,   1.500 },
+            };
+
+        private const double DefaultMultiplier = 1.2;
+
         private ICalorieStrategy _strategy;
 
-        // Конструктор за замовчуванням встановлює стратегію Mifflin-St Jeor
         public CalorieCalculator()
         {
             _strategy = new MifflinStJeorStrategy();
@@ -21,22 +33,16 @@ namespace NutriTrack.Services
 
         public double CalculateDailyGoal(User user)
         {
-            if (_strategy == null)
-                throw new InvalidOperationException("Strategy not set!");
+            if (user == null) throw new ArgumentNullException(nameof(user));
 
-            double bmr = _strategy.CalculateBMR(user);  // ← Правильна назва методу
+            double bmr = _strategy.CalculateBMR(user);
 
-            double multiplier = user.Activity switch
-            {
-                ActivityLevel.Sedentary => 1.2,
-                ActivityLevel.Light => 1.375,
-                ActivityLevel.Moderate => 1.55,
-                ActivityLevel.Heavy => 1.725,
-                ActivityLevel.Athlete => 1.5,
-                _ => 1.2
-            };
+            if (!ActivityMultipliers.TryGetValue(user.Activity, out double multiplier))
+                multiplier = DefaultMultiplier;
 
             return bmr * multiplier;
         }
+    }
+}
     }
 }
